@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-Frame-Options" content="ALLOWALL">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>West Generators — M2A & M2B</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0f1117; --surface:#181b24; --border:#252836;
+    --d-bg:#0d2218; --d-bd:#1a5c38; --d-tx:#4dbb82; --d-ac:#2ecc71;
+    --p-bg:#0d1a2e; --p-bd:#1a3a6b; --p-tx:#5b9cf6; --p-ac:#3b82f6;
+    --n-bg:#161820; --n-bd:#252836; --n-tx:#3a3e5a;
+    --tx1:#e8eaf6; --tx2:#6b7099;
+    --font:'DM Mono',monospace; --disp:'Syne',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--tx1);font-family:var(--font);padding:16px;min-height:100vh}
+  h1{font-family:var(--disp);font-size:20px;font-weight:700;margin-bottom:2px}
+  .sub{font-size:11px;color:var(--tx2);margin-bottom:14px}
+  .stats{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .stat{flex:1;min-width:90px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 12px}
+  .stat-l{font-size:10px;color:var(--tx2);text-transform:uppercase;letter-spacing:.07em}
+  .stat-v{font-family:var(--disp);font-size:24px;font-weight:700;margin-top:1px}
+  .sv-total{color:var(--tx1)} .sv-d{color:var(--d-ac)} .sv-p{color:var(--p-ac)} .sv-n{color:#c9a227}
+  .legend{display:flex;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+  .leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--tx2)}
+  .leg-dot{width:10px;height:10px;border-radius:2px;border:1px solid}
+  .level-block{margin-bottom:16px}
+  .level-hdr{font-family:var(--disp);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--tx2);padding:6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px 6px 0 0;border-bottom:2px solid #2a2e45}
+  .bays{display:flex;gap:5px;padding:8px;border:1px solid var(--border);border-top:none;border-radius:0 0 6px 6px;overflow-x:auto}
+  .bay{display:flex;flex-direction:column;gap:4px;min-width:110px}
+  .bay-num{font-size:9px;color:var(--tx2);text-align:center;padding:2px 0;background:var(--surface);border-radius:3px;letter-spacing:.05em}
+  .card{border-radius:5px;padding:5px 7px;cursor:pointer;border:1px solid;transition:transform .1s,box-shadow .1s}
+  .card:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.4);z-index:2;position:relative}
+  .card.d{background:var(--d-bg);border-color:var(--d-bd)}
+  .card.p{background:var(--p-bg);border-color:var(--p-bd)}
+  .card.n{background:var(--n-bg);border-color:var(--n-bd)}
+  .cid{font-size:10px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card.d .cid{color:var(--d-tx)} .card.p .cid{color:var(--p-tx)} .card.n .cid{color:var(--n-tx)}
+  .cdate{font-size:9px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card.d .cdate{color:var(--d-ac)} .card.p .cdate{color:var(--p-ac)} .card.n .cdate{color:var(--n-tx)}
+  .cbadge{font-size:8px;font-weight:500;text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+  .card.d .cbadge{color:var(--d-ac)} .card.p .cbadge{color:var(--p-ac)}
+  .empty{min-height:60px;background:transparent;border:1px dashed #1e2130;border-radius:5px}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(3px)}
+  .modal-bg.on{opacity:1;pointer-events:all}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 22px;min-width:260px;max-width:320px;width:90vw}
+  .m-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .m-title{font-family:var(--disp);font-size:14px;font-weight:700;color:var(--tx1)}
+  .m-close{background:none;border:none;cursor:pointer;color:var(--tx2);font-size:16px}
+  .m-row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--border);font-size:12px}
+  .m-row:last-child{border-bottom:none}
+  .m-lbl{color:var(--tx2)} .m-val{color:var(--tx1);font-weight:500;text-align:right}
+  .m-val.d{color:var(--d-ac)} .m-val.p{color:var(--p-ac)}
+  .refresh-btn{float:right;background:var(--surface);border:1px solid var(--border);color:var(--tx2);font-family:var(--font);font-size:11px;padding:5px 12px;border-radius:4px;cursor:pointer}
+  .refresh-btn:hover{color:var(--tx1)}
+  .err{background:#2a0d0d;border:1px solid #6b1a1a;color:#f87171;border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:12px;display:none}
+</style>
+</head>
+<body>
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+  <div>
+    <h1>West Generators — MEL02</h1>
+    <div class="sub" id="ts">Loading live data…</div>
+  </div>
+  <button class="refresh-btn" id="rbtn" onclick="load()">↻ Refresh</button>
+</div>
+<div class="err" id="err"></div>
+<div class="stats">
+  <div class="stat"><div class="stat-l">Total</div><div class="stat-v sv-total" id="st">—</div></div>
+  <div class="stat"><div class="stat-l">Delivered</div><div class="stat-v sv-d" id="sd">—</div></div>
+  <div class="stat"><div class="stat-l">Planned</div><div class="stat-v sv-p" id="sp">—</div></div>
+  <div class="stat"><div class="stat-l">Unscheduled</div><div class="stat-v sv-n" id="su">—</div></div>
+</div>
+<div class="legend">
+  <div class="leg"><div class="leg-dot" style="background:var(--d-bg);border-color:var(--d-bd)"></div>Delivered</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--p-bg);border-color:var(--p-bd)"></div>Planned</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--n-bg);border-color:var(--n-bd)"></div>No data</div>
+</div>
+<div id="layout"></div>
+<div class="modal-bg" id="mb" onclick="if(event.target===this)closeM()">
+  <div class="modal">
+    <div class="m-hdr"><span class="m-title" id="mt">—</span><button class="m-close" onclick="closeM()">✕</button></div>
+    <div id="mb2"></div>
+  </div>
+</div>
+<script>
+// West units: M2A prefix (L2 mechanical) + M2B prefix (L0/L1/L2)
+const UNITS = [
+  // M2A West — all Level 2
+  {id:"M2A-GEN-02M",bay:1,level:2,config:"LH",installDate:"2026-06-18",status:"Delivered",serial:"90271-020"},
+  {id:"M2A-GEN-04M",bay:2,level:2,config:"RH",installDate:"2026-06-25",status:"Delivered",serial:"90271-022"},
+  {id:"M2A-GEN-05M",bay:3,level:2,config:"LH",installDate:"2026-06-30",status:"Delivered",serial:"90271-030"},
+  {id:"M2A-GEN-06M",bay:4,level:2,config:"RH",installDate:"2026-07-08",status:"Delivered",serial:"90271-033"},
+  {id:"M2A-GEN-07M",bay:15,level:2,config:"RH",installDate:"2026-07-27"},
+  {id:"M2A-GEN-08M",bay:16,level:2,config:"LH",installDate:"2026-08-10"},
+  {id:"M2A-GEN-09M",bay:18,level:2,config:"LH",installDate:"2026-08-24"},
+  {id:"M2A-GEN-10M",bay:17,level:2,config:"RH",installDate:"2026-08-24"},
+  {id:"M2A-GEN-430A",bay:20,level:2,config:"LH",installDate:"2026-09-07"},
+  {id:"M2A-GEN-430B",bay:19,level:2,config:"RH",installDate:"2026-08-31"},
+  {id:"M2A-GEN-230A",bay:23,level:2,config:"RH",installDate:"2026-09-28"},
+  {id:"M2A-GEN-230B",bay:22,level:2,config:"LH",installDate:"2026-09-14"},
+  {id:"M2A-GEN-030A",bay:21,level:2,config:"RH",installDate:"2026-09-14"},
+  {id:"M2A-GEN-030B",bay:24,level:2,config:"LH",installDate:"2026-09-28"},
+  // M2B — Level 0
+  {id:"M2B-GEN-1C",bay:1,level:0,config:"LH",installDate:"2026-06-26",status:"Delivered",serial:"90271-028"},
+  {id:"M2B-GEN-010A",bay:2,level:0,config:"RH",installDate:"2026-07-02",status:"Delivered",serial:"90271-031"},
+  {id:"M2B-GEN-010C",bay:3,level:0,config:"LH",installDate:"2026-07-07",status:"Delivered",serial:"90271-034"},
+  {id:"M2B-GEN-210A",bay:4,level:0,config:"RH",installDate:"2026-07-10",status:"Planned",serial:"90271-036"},
+  {id:"M2B-GEN-010D",bay:5,level:0,config:"LH",installDate:"2026-07-13",status:"Planned"},
+  {id:"M2B-GEN-010B",bay:6,level:0,config:"RH",installDate:"2026-07-27",status:"Planned"},
+  {id:"M2B-GEN-210D",bay:7,level:0,config:"LH",installDate:"2026-08-03",status:"Planned"},
+  {id:"M2B-GEN-010F",bay:8,level:0,config:"RH",installDate:"2026-08-03",status:"Planned"},
+  {id:"M2B-GEN-2C",bay:10,level:0,config:"LH",installDate:"2026-08-10",status:"Planned"},
+  {id:"M2B-GEN-210E",bay:12,level:0,config:"LH",installDate:"2026-07-30",status:"Planned"},
+  {id:"M2B-GEN-020C",bay:13,level:0,config:"RH",installDate:"2026-08-24",status:"Planned"},
+  {id:"M2B-GEN-230A",bay:14,level:0,config:"LH",installDate:"2026-08-24",status:"Planned"},
+  {id:"M2B-GEN-020A",bay:16,level:0,config:"LH",installDate:"2026-07-27"},
+  {id:"M2B-GEN-220D",bay:17,level:0,config:"RH",installDate:"2026-08-10"},
+  {id:"M2B-GEN-220B",bay:18,level:0,config:"LH",installDate:"2026-08-24"},
+  {id:"M2B-GEN-430C",bay:19,level:0,config:"RH",installDate:"2026-08-31"},
+  {id:"M2B-GEN-420B",bay:20,level:0,config:"LH",installDate:"2026-08-31"},
+  {id:"M2B-GEN-220C",bay:15,level:0,config:"RH",installDate:"2026-09-07"},
+  {id:"M2B-GEN-030B",bay:22,level:0,config:"LH",installDate:"2026-09-21"},
+  {id:"M2B-GEN-230D",bay:23,level:0,config:"RH",installDate:"2026-09-21"},
+  {id:"M2B-GEN-230B",bay:24,level:0,config:"LH",installDate:"2026-09-21"},
+  // M2B — Level 1
+  {id:"M2B-GEN-01M",bay:1,level:1,config:"LH",installDate:"2026-06-19",status:"Delivered",serial:"90271-026"},
+  {id:"M2B-GEN-410C",bay:2,level:1,config:"RH",installDate:"2026-07-01",status:"Delivered",serial:"90271-029"},
+  {id:"M2B-GEN-410A",bay:3,level:1,config:"LH",installDate:"2026-07-03",status:"Delivered",serial:"90271-032"},
+  {id:"M2B-GEN-210C",bay:4,level:1,config:"RH",installDate:"2026-07-09",status:"Delivered",serial:"90271-035"},
+  {id:"M2B-GEN-410B",bay:5,level:1,config:"LH",installDate:"2026-07-13",status:"Planned"},
+  {id:"M2B-GEN-410D",bay:6,level:1,config:"RH",installDate:"2026-07-13",status:"Planned"},
+  {id:"M2B-GEN-210B",bay:7,level:1,config:"LH",installDate:"2026-07-07",status:"Delivered"},
+  {id:"M2B-GEN-410E",bay:8,level:1,config:"RH",installDate:"2026-07-29",status:"Planned"},
+  {id:"M2B-GEN-04M",bay:10,level:1,config:"LH",installDate:"2026-08-10",status:"Planned"},
+  {id:"M2B-GEN-010E",bay:11,level:1,config:"RH",installDate:"2026-08-10",status:"Planned"},
+  {id:"M2B-GEN-08M",bay:11,level:2,config:"RH",installDate:"2026-08-17",status:"Planned"},
+  {id:"M2B-GEN-410F",bay:12,level:1,config:"LH",installDate:"2026-08-17",status:"Planned"},
+  {id:"M2B-GEN-220A",bay:13,level:1,config:"RH",installDate:"2026-08-24",status:"Planned"},
+  {id:"M2B-GEN-420C",bay:14,level:1,config:"LH",installDate:"2026-07-31",status:"Planned"},
+  {id:"M2B-GEN-420A",bay:15,level:1,config:"RH",installDate:"2026-07-27"},
+  {id:"M2B-GEN-020D",bay:16,level:1,config:"LH",installDate:"2026-08-10"},
+  {id:"M2B-GEN-020B",bay:17,level:1,config:"RH",installDate:"2026-08-10"},
+  {id:"M2B-GEN-420D",bay:18,level:1,config:"LH",installDate:"2026-08-24"},
+  {id:"M2B-GEN-030C",bay:20,level:1,config:"LH",installDate:"2026-09-07"},
+  {id:"M2B-GEN-030A",bay:19,level:1,config:"RH",installDate:"2026-08-31"},
+  {id:"M2B-GEN-430A",bay:21,level:1,config:"RH",installDate:"2026-09-07"},
+  {id:"M2B-GEN-030D",bay:22,level:1,config:"LH",installDate:"2026-09-14"},
+  {id:"M2B-GEN-430B",bay:23,level:1,config:"RH",installDate:"2026-09-14"},
+  {id:"M2B-GEN-430D",bay:24,level:1,config:"LH",installDate:"2026-09-21"},
+  // M2B — Level 2
+  {id:"M2B-GEN-02M",bay:5,level:2,config:"LH",installDate:"2026-07-13",status:"Delivered",serial:"90271-038"},
+  {id:"M2B-GEN-03M",bay:6,level:2,config:"RH",installDate:"2026-07-13",status:"Planned"},
+  {id:"M2B-GEN-05M",bay:7,level:2,config:"LH",installDate:"2026-08-17",status:"Planned"},
+  {id:"M2B-GEN-06M",bay:8,level:2,config:"RH",installDate:"2026-07-28",status:"Planned"},
+  {id:"M2B-GEN-10M",bay:12,level:2,config:"LH",installDate:"2026-08-17",status:"Planned"},
+  {id:"M2B-GEN-07M",bay:13,level:2,config:"RH",installDate:"2026-08-24",status:"Planned"},
+  {id:"M2B-GEN-09M",bay:14,level:2,config:"LH",installDate:"2026-09-07",status:"Planned"},
+];
+
+const BAYS=[...new Set(UNITS.map(u=>u.bay))].sort((a,b)=>a-b);
+
+function sc(s){return s==='Delivered'?'d':s==='Planned'?'p':'n'}
+function fmt(d){if(!d)return null;const dt=new Date(d);return isNaN(dt)?d:dt.toLocaleDateString('en-AU',{day:'2-digit',month:'short',year:'numeric'})}
+
+function render(){
+  const del=UNITS.filter(u=>u.status==='Delivered').length;
+  const pln=UNITS.filter(u=>u.status==='Planned').length;
+  document.getElementById('st').textContent=UNITS.length;
+  document.getElementById('sd').textContent=del;
+  document.getElementById('sp').textContent=pln;
+  document.getElementById('su').textContent=UNITS.length-del-pln;
+
+  const el=document.getElementById('layout');
+  el.innerHTML='';
+  [2,1,0].forEach(lvl=>{
+    const div=document.createElement('div');
+    div.className='level-block';
+    div.innerHTML=`<div class="level-hdr">Level ${lvl} — Bays left to right</div><div class="bays"></div>`;
+    el.appendChild(div);
+    const baysEl=div.querySelector('.bays');
+    BAYS.forEach(b=>{
+      const units=UNITS.filter(u=>u.bay===b&&u.level===lvl);
+      const col=document.createElement('div');
+      col.className='bay';
+      col.innerHTML=`<div class="bay-num">Bay ${b}</div>`;
+      if(units.length===0){
+        col.innerHTML+=`<div class="empty"></div>`;
+      } else {
+        units.forEach(u=>{
+          const s=sc(u.status);
+          const d=u.installDate?fmt(u.installDate):'No date';
+          col.innerHTML+=`<div class="card ${s}" onclick="showM(${JSON.stringify(u).replace(/"/g,'&quot;')})">
+            <div class="cid">${u.id}</div>
+            <div class="cdate">${d}</div>
+            ${u.status?`<div class="cbadge">${u.status}</div>`:''}
+          </div>`;
+        });
+      }
+      baysEl.appendChild(col);
+    });
+  });
+}
+
+function showM(u){
+  document.getElementById('mt').textContent=u.id;
+  document.getElementById('mb2').innerHTML=[
+    ['Config',u.config||'—'],
+    ['Level','L'+u.level],
+    ['Bay','Bay '+u.bay],
+    ['Install date',fmt(u.installDate)||'—'],
+    ['Actual date',fmt(u.actualDate)||'—'],
+    ['Status',u.status||'—'],
+    ['Enclosure supplier',u.supplier||'—'],
+    ['Enclosure serial',u.serial||'—'],
+  ].map(([l,v])=>`<div class="m-row"><span class="m-lbl">${l}</span><span class="m-val ${sc(u.status)}">${v}</span></div>`).join('');
+  document.getElementById('mb').classList.add('on');
+}
+function closeM(){document.getElementById('mb').classList.remove('on')}
+
+async function load(){
+  document.getElementById('rbtn').textContent='↻ Loading…';
+  document.getElementById('rbtn').disabled=true;
+  document.getElementById('err').style.display='none';
+  try{
+    const resp=await fetch('https://morning-river-b59c.ed-douez.workers.dev/',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({building:'West'})
+    });
+    if(!resp.ok)throw new Error('API '+resp.status);
+    const rows=await resp.json();
+    if(rows.error)throw new Error(rows.error);
+    const map={};rows.forEach(r=>{if(r.unitId)map[r.unitId]=r});
+    UNITS.forEach(u=>{
+      const r=map[u.id];
+      if(r){u.installDate=r.installDate||u.installDate;u.actualDate=r.actualDate||u.actualDate;u.status=r.status||u.status;u.serial=r.serial||u.serial;u.supplier=r.supplier||u.supplier;}
+    });
+    render();
+    document.getElementById('ts').textContent='Updated '+new Date().toLocaleTimeString('en-AU');
+  }catch(e){
+    document.getElementById('err').textContent='Error: '+e.message+' — showing cached data';
+    document.getElementById('err').style.display='block';
+    render();
+    document.getElementById('ts').textContent='Cached data only';
+  }finally{
+    document.getElementById('rbtn').textContent='↻ Refresh';
+    document.getElementById('rbtn').disabled=false;
+  }
+}
+render();
+load();
+</script>
+</body>
+</html>
