@@ -195,6 +195,7 @@ function render(){
           const d=u.installDate?fmt(u.installDate):'No date';
           col.innerHTML+=`<div class="card ${s}" onclick="showM(${JSON.stringify(u).replace(/"/g,'&quot;')})">
             <div class="cid">${u.id}</div>
+            <div class="cdate">${u.config||''} ${u.supplier?'· '+u.supplier:''}</div>
             <div class="cdate">${d}</div>
             ${u.status?`<div class="cbadge">${u.status}</div>`:''}
           </div>`;
