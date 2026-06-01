@@ -12,6 +12,7 @@
     --d-bg:#0d2218; --d-bd:#1a5c38; --d-tx:#4dbb82; --d-ac:#2ecc71;
     --p-bg:#0d1a2e; --p-bd:#1a3a6b; --p-tx:#5b9cf6; --p-ac:#3b82f6;
     --n-bg:#161820; --n-bd:#252836; --n-tx:#3a3e5a;
+    --w-bg:#1e1500; --w-bd:#5a3e00; --w-tx:#c9a227; --w-ac:#f0b429;
     --tx1:#e8eaf6; --tx2:#6b7099;
     --font:'DM Mono',monospace; --disp:'Syne',sans-serif;
   }
@@ -37,12 +38,13 @@
   .card.d{background:var(--d-bg);border-color:var(--d-bd)}
   .card.p{background:var(--p-bg);border-color:var(--p-bd)}
   .card.n{background:var(--n-bg);border-color:var(--n-bd)}
+  .card.w{background:var(--w-bg);border-color:var(--w-bd)}
   .cid{font-size:10px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .card.d .cid{color:var(--d-tx)} .card.p .cid{color:var(--p-tx)} .card.n .cid{color:var(--n-tx)}
   .cdate{font-size:9px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .card.d .cdate{color:var(--d-ac)} .card.p .cdate{color:var(--p-ac)} .card.n .cdate{color:var(--n-tx)}
   .cbadge{font-size:8px;font-weight:500;text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
-  .card.d .cbadge{color:var(--d-ac)} .card.p .cbadge{color:var(--p-ac)}
+  .card.d .cbadge{color:var(--d-ac)} .card.p .cbadge{color:var(--p-ac)} .card.w .cbadge{color:var(--w-ac)}
   .empty{min-height:60px;background:transparent;border:1px dashed #1e2130;border-radius:5px}
   .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(3px)}
   .modal-bg.on{opacity:1;pointer-events:all}
@@ -75,8 +77,9 @@
   <div class="stat"><div class="stat-l">Unscheduled</div><div class="stat-v sv-n" id="su">—</div></div>
 </div>
 <div class="legend">
-  <div class="leg"><div class="leg-dot" style="background:var(--d-bg);border-color:var(--d-bd)"></div>Delivered</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--d-bg);border-color:var(--d-bd)"></div>Actual</div>
   <div class="leg"><div class="leg-dot" style="background:var(--p-bg);border-color:var(--p-bd)"></div>Planned</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--w-bg);border-color:var(--w-bd)"></div>Week Commencing</div>
   <div class="leg"><div class="leg-dot" style="background:var(--n-bg);border-color:var(--n-bd)"></div>No data</div>
 </div>
 <div id="layout"></div>
@@ -163,16 +166,22 @@ const UNITS = [
 
 const BAYS=[...new Set(UNITS.map(u=>u.bay))].sort((a,b)=>a-b);
 
-function sc(s){return s==='Delivered'?'d':s==='Planned'?'p':'n'}
+function sc(s){
+  if(s==='Actual') return 'd';
+  if(s==='Planned') return 'p';
+  if(s==='Week Commencing') return 'w';
+  return 'n';
+}
 function fmt(d){if(!d)return null;const dt=new Date(d);return isNaN(dt)?d:dt.toLocaleDateString('en-AU',{day:'2-digit',month:'short',year:'numeric'})}
 
 function render(){
-  const del=UNITS.filter(u=>u.status==='Delivered').length;
+  const del=UNITS.filter(u=>u.status==='Actual').length;
   const pln=UNITS.filter(u=>u.status==='Planned').length;
+  const wc=UNITS.filter(u=>u.status==='Week Commencing').length;
   document.getElementById('st').textContent=UNITS.length;
   document.getElementById('sd').textContent=del;
   document.getElementById('sp').textContent=pln;
-  document.getElementById('su').textContent=UNITS.length-del-pln;
+  document.getElementById('su').textContent=UNITS.length-del-pln-wc;
 
   const el=document.getElementById('layout');
   el.innerHTML='';
@@ -214,10 +223,10 @@ function showM(u){
     ['Bay','Bay '+u.bay],
     ['Install date',fmt(u.installDate)||'—'],
     ['Actual date',fmt(u.actualDate)||'—'],
-    ['Status',u.status||'—'],
+    ['Date Type',u.status||'—'],
     ['Enclosure supplier',u.supplier||'—'],
     ['Enclosure serial',u.serial||'—'],
-  ].map(([l,v])=>`<div class="m-row"><span class="m-lbl">${l}</span><span class="m-val ${sc(u.status)}">${v}</span></div>`).join('');
+  ].map(([l,v])=>`<div class="m-row"><span class="m-lbl">${l}</span><span class="m-val ${l==='Date Type'?sc(u.status):''}">${v}</span></div>`).join('');
   document.getElementById('mb').classList.add('on');
 }
 function closeM(){document.getElementById('mb').classList.remove('on')}
