@@ -12,7 +12,7 @@
     --d-bg:#0d2218; --d-bd:#1a5c38; --d-tx:#4dbb82; --d-ac:#2ecc71;
     --p-bg:#0d1a2e; --p-bd:#1a3a6b; --p-tx:#5b9cf6; --p-ac:#3b82f6;
     --n-bg:#161820; --n-bd:#252836; --n-tx:#3a3e5a;
-    --w-bg:#1e1500; --w-bd:#5a3e00; --w-tx:#c9a227; --w-ac:#f0b429;
+    --w-bg:#1e1000; --w-bd:#cc5500; --w-tx:#ff8c42; --w-ac:#ff8c42;
     --tx1:#e8eaf6; --tx2:#6b7099;
     --font:'DM Mono',monospace; --disp:'Syne',sans-serif;
   }
@@ -77,7 +77,7 @@
   <div class="stat"><div class="stat-l">Unscheduled</div><div class="stat-v sv-n" id="su">—</div></div>
 </div>
 <div class="legend">
-  <div class="leg"><div class="leg-dot" style="background:var(--d-bg);border-color:var(--d-bd)"></div>Actual</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--d-bg);border-color:var(--d-bd)"></div>Delivered</div>
   <div class="leg"><div class="leg-dot" style="background:var(--p-bg);border-color:var(--p-bd)"></div>Planned</div>
   <div class="leg"><div class="leg-dot" style="background:var(--w-bg);border-color:var(--w-bd)"></div>Week Commencing</div>
   <div class="leg"><div class="leg-dot" style="background:var(--n-bg);border-color:var(--n-bd)"></div>No data</div>
@@ -139,7 +139,7 @@ const UNITS = [
 const BAYS = [...new Set(UNITS.map(u=>u.bay))].sort((a,b)=>a-b);
 
 function sc(s){
-  if(s==='Actual') return 'd';
+  if(s==='Delivered') return 'd';
   if(s==='Planned') return 'p';
   if(s==='Week Commencing') return 'w';
   return 'n';
@@ -147,7 +147,7 @@ function sc(s){
 function fmt(d){if(!d)return null;const dt=new Date(d);return isNaN(dt)?d:dt.toLocaleDateString('en-AU',{day:'2-digit',month:'short',year:'numeric'})}
 
 function render(){
-  const del=UNITS.filter(u=>u.status==='Actual').length;
+  const del=UNITS.filter(u=>u.status==='Delivered').length;
   const pln=UNITS.filter(u=>u.status==='Planned').length;
   const wc=UNITS.filter(u=>u.status==='Week Commencing').length;
   document.getElementById('st').textContent=UNITS.length;
